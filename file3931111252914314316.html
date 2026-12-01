@@ -1,0 +1,459 @@
+<!-- 
+SHOKYOURI DECK SPEC — FOR NEW AI SESSIONS — READ THIS FIRST
+If user uploads this HTML + shokyouri_progress.json to a new session, follow this spec to append the next page.
+
+BOOK: 小教理問答書解説 (Japanese Small Catechism commentary)
+COVERAGE: p.32 onwards to end of book. Current file covers p.32-35. Next page = progress JSON "nextPageToSend".
+
+CARD CONSTRUCTION — MUST FOLLOW EXACTLY:
+1. TWO TYPES ONLY, BOTH ARE FILL-IN-THE-BLANK, BOTH IN JAPANESE:
+   a) VOCAB: Real sentence from the book only, NO outside examples. One word replaced with ___.
+      Example: 小教理問答書は___と答の形をとって教える本です。 → answer: 質問
+   b) GRAMMAR: Real sentence from the book only. Blank is a JAPANESE grammar word (particle, verb form, etc), NEVER an English word.
+      Example: 誰___小教理問答書を書きましたか。 → answer: が
+      Example: これから勉強___とするこの本... → answer: しよう
+      FORBIDDEN grammar cards (do NOT make these): "Type: before", "Type: do", "Type: meaning", "GRAMMAR: ... Type: Bible/form/who/next" — where answer is English and already visible in prompt.
+2. EVERY ANSWER IS ONE JAPANESE WORD ONLY. No English answers, no two-word answers, no phrases.
+3. PROMPT: Japanese sentence with ___ in place of answer. For GRAMMAR cards, add second line: GRAMMAR explanation must NEVER contain the answer character itself. E.g. WRONG: 'GRAMMAR: topic — は' when answer is は. RIGHT: 'GRAMMAR: topic — fill in the correct grammar word'. NEVER put the answer, or the answer alone, in the GRAMMAR line or Hint. "GRAMMAR: <English explanation of the grammar point WITHOUT giving the answer> — e.g. 'WHO is doing it — が or は?'"
+4. HINT: Short English meaning of the ANSWER word, e.g. "question", "subject marker", "from". Must NOT contain the answer itself.
+KANA AS USED: Kana must be the reading AS USED IN THIS SENTENCE, not the dictionary reading. 何 + と / ですか = なん, not なに. 何ですか → なんですか. Never show a dictionary reading that is wrong in context, and never accept it as an alias.
+    SAME-WORD WRITING: Accept the same word in a different writing as correct (kanji / kana / old kanji). 灯火 = ともしび, 燈火 = ともしび, み言葉 = みことば, 懺悔 = ざんげ. Do NOT accept a different word / synonym (今から ≠ これから). Add every known writing as an alias on the card.
+    FULL TRANSLATION MEANS FULL: fullEnglish must translate the WHOLE full sentence, not just the blanked verb. WRONG: 読み + 'Read diligently with a reverent heart.' for a 5-verb sentence. RIGHT: 'We must read the Bible diligently and with a reverent heart, study it, listen carefully to its reading and explanation, and believe it.' Same for every card sharing a long sentence — all of them get the full translation.
+    PROMPT HOLE: Prompt + answer must reconstruct to the full sentence (or to a clean fragment). Never drop a middle chunk. WRONG: 聖書___は + の = 聖書のは (missing 一言一句). RIGHT: 聖書___一言一句は + の = 聖書の一言一句は. Audit every card: prompt.replace('___', answer) must equal full, or be an exact fragment of full.
+    SURU-VERB: A noun + する verb is ONE word, INCLUDING its している / した / します ending. Never blank just the noun and leave する / している outside. WRONG: ___している + 証言. RIGHT: ___のです + 証言している. Same as 訓練: WRONG ___するために + 訓練, RIGHT ___ために + 訓練する. Never blank just the noun and leave する outside. WRONG: ___するために + 訓練. RIGHT: ___ために + 訓練する. Same for any する verb — the する belongs inside the answer.
+    CURIOSITY REPLACES HINT: The curiosity hook IS the hint. Do NOT show a separate 'Hint:' line. The old c.hint field stays in the data only for building curiosity hooks, never displayed. Each card shows ONLY its specific curiosity hook above the prompt.
+    CURIOSITY: Every card shows a SPECIFIC curiosity hook built for THAT card's sentence (stored in c.curiosity), not a rotating generic line. It asks a question about that card's own sentence. It must NEVER contain the answer character itself.
+    OLD CURIOSITY (superseded): Every card shows a curiosity hook above the hint (rotating angles, e.g. 'What one word does the book use here — not the word you'd guess first?' / 'This sentence hinges on one word…'), using the card's hint/translation. It must NEVER contain the answer character itself, same as the grammar-explanation rule.
+    AUDIO: ONE button only: 🔊 Hear sentence — always reads the COMPLETE sentence (c.full) with the answer word in place, never a blank-fragment and never just the answer word. Use it as listening practice: listen first, then type what you heard. Uses Android phone voices via Web Speech API, Japanese voice preferred, rate 0.85, with voice picker + Stop.
+    VERSE MATCH: Japanese and English must show the SAME verse. If the book's verse starts at the bottom of one page and finishes at the top of the next, the card's Japanese must include the WHOLE verse from both pages, not just the tail. And a book explanation sentence (e.g. Q12 '神は…知恵を私たちに与えました') must NEVER get a KJV verse as its translation — it gets a plain translation of that book sentence. KJV is only for the verse quote itself.
+    WHOLE PROMPT: fullEnglish must translate the WHOLE prompt as shown on screen, not just the 'full' field, when the prompt includes extra context sentences. Example: if prompt shows the long inspiration paragraph + 'これを___霊感といいます', fullEnglish must include BOTH the paragraph translation AND 'This is called verbal inspiration.' Never translate only the last sentence when the prompt shows more.
+    QUESTION か: The question particle か NEVER goes inside the answer. It stays visible outside the blank so the learner knows it's a question. WRONG: prompt 'どのように___。' + answer '用いなければなりませんか'. RIGHT: prompt 'どのように___か。' + answer '用いなければなりません'. Same for all question cards: 書きました + か, not 書きましたか.
+    MUST-FORM: なければなりません is ONE unit — never split it. WRONG: ___なりませんか + 用いなければ. RIGHT: ___。 + 用いなければなりませんか. Same for なければなりません, なければならない, なければならない.
+    WHOLE-FORM RULE: The blank is ALWAYS a whole word / whole inflected form, never a stem fragment.
+    NO SPLIT-STEM: Never split a verb so the blank is a causative / te-form / passive stem that cannot stand alone. WRONG: 筆を___らせ + 取ら (masu-stem is 取り, not 取ら). WRONG: これに___て + 従っ (masu-stem is 従い, not 従っ). RIGHT: whole form as answer — 取らせ, 従って, 記し, 記しました. NO masu-stem exception anymore: the blank is ALWAYS a whole word / whole inflected form. WRONG: 書き + ましたか. RIGHT: 書きました (+ か outside). WRONG: 用い + なければ. RIGHT: 用いなければ (+ なりませんか outside). WRONG: 研究 + し. RIGHT: 研究し. Whole form = dictionary form + its inflection (ました, ます, ず, なければ, られた, される). Auxiliaries (なりません, です, か, のです) stay outside the blank.
+    KANA-IN-CONTEXT: Kana must be the reading of the answer AS USED in this sentence, not the dictionary reading of the kanji alone. WRONG: 記 in 記す → き. RIGHT: 記し → しるし, 記しました → しるしました, because the verb is 記す (しるす). Never split a verb form so the kana becomes wrong — if splitting breaks the reading, use the whole verb form as the answer instead (記し, not 記 + し).
+    ALIASES RULE: Accept same-word, different-writing variants. Add aliases=[...] to the card. Examples: みことば accepts み言葉 / 御言葉; ざんげ accepts 懺悔; 言葉 accepts ことば; いのち accepts 命; ともしび accepts 灯 / 燈; 聖め accepts 清め. Also ALWAYS accept the kana reading (card.kana) as correct. Do NOT accept synonyms / different words: 今から is NOT accepted for これから, even though meanings overlap — those are different words.
+    ANSWER-MEANING CHECK: The fullEnglish must contain the meaning of the ANSWER word, not just the rest of the sentence. WRONG: これから (from now on) + 'What is the book we are about to study called?' — 'from now on' is missing, so 今から looks right too. RIGHT: 'What is the name of this book that we are about to study from now on?' For KJV verses, if KJV uses an archaic word (reproof, furnished, treasured, broken), put BOTH words in the hint: 'reproof / rebuke', 'furnished / equipped'.
+    GLUE RULE (AUDITED p.32-35): Never blank a glue particle inside a fixed expression. Examples fixed: の in なの→ blank にもかかわらず; に in については → blank について; から in ものですから → blank ですから; にも in どこにも → blank どこにも; を in をもって → blank をもって; に in に従って → blank に従って; で in です → blank です (whole copula, never split です). Keep real role markers: は (topic), が (subject), を (object), の (possessive), から (from), で (purpose/by) — those DO teach something.
+    GLUE RULE: Never make a grammar card by blanking a glue particle inside a fixed expression. WRONG: blank の in なの でしょうか (that's just glue, teaches nothing). RIGHT: blank the pattern that does the work — にもかかわらず (= even though), なぜ...でしょうか, とは (= what does it mean), ために (= in order to). If the only blankable word is glue, pick a different blank in the same sentence.
+    BLANK CHECK: Prompt blank + surrounding text must equal the full sentence exactly, with no duplicated character. WRONG: prompt '受けた___は' + answer 'とは' = 'とはは'. RIGHT: prompt '受けた___、' + answer 'とは'. WRONG: prompt 'を___し' + answer '記し' = '記しし'. RIGHT: answer '記' + 'し'. Check every card before shipping.
+    GRAMMAR CARDS: Even for grammar cards, fullEnglish must be the FULL sentence translation, never just the grammar fragment like 'なのでしょうか = why is it that...?' or '神の = God's'. The grammar explanation goes in the hint, the full translation goes in fullEnglish.
+    5b. VERSES: When a sentence is a Bible verse, use the King James Version (KJV) word-for-word for the English, not a modern paraphrase. Add '(KJV)' after the reference. Example: 2 Timothy 3:16 = 'All scripture is given by inspiration of God, and is profitable for doctrine, for reproof, for correction, for instruction in righteousness.'
+    5. FULL ENGLISH: Must translate EVERY clause in the Japanese - do not drop 動かされた, のだからです, ために, ということです, etc. If Japanese says 'because', English must say 'because'. If Japanese says 'moved by the Holy Spirit', English must say it too.
+    5. FULL ENGLISH: For LONG sentences — translate 心 as heart/mind by context: for thoughts/ideas (思想), use 'minds' ('put the thoughts into their minds'), not 'hearts', because English puts thoughts in the mind. For LONG sentences (40+ characters), every card must have fullEnglish = complete English translation of the FULL sentence, not just the fragment for the answer word. Example: Q10 sentence → 'To have received God's inspiration means: the Holy Spirit moved people...' Show it after Check as 'Full translation: ...' so student gets the overall idea.
+5. KANA: Every card must have kana (phonetic spelling) for the answer, e.g. 質問 → しつもん, 聖書 → せいしょ, 一言一句 → いちごんいっく. Show kana when user misses a card.
+5. FULL: Complete correct Japanese sentence, exactly as in book. If sentence spans pages (e.g. p.33 bottom continues on p.34 top), MUST include complete sentence, not truncated version.
+6. MEANING: English translation of full sentence.
+7. SOURCES: Only examples/sentences from the book. No outside examples.
+8. SECTION HEADING: Badge shows section heading, NOT page number. Format: "VOCAB • NEW • はじめに — Intro" or "GRAMMAR • DUE • 聖書 — The Bible". Use heading from book for that page: p.32 = はじめに — Intro, p.33-34 = 聖書 — The Bible, p.35 = 聖書の用い方 — How to Use the Bible. For new pages, use the heading printed in the book for that page.
+9. SPACED REPETITION: After Check, user grades Again/Hard/Good/Easy. Again=~10min + requeue, Hard=~1 day, Good=~3 days, Easy=~7 days then longer. Mastered = reps>=3 and interval>=7. New cards limited to 10/day.
+10. PROGRESS: Saved outside browser as shokyouri_progress.json in same folder as HTML. Export/Import buttons. JSON v2 includes pagesCovered, lastPage, nextPageToSend, perPage stats, state.
+11. DARK MODE: Toggle top-right, follows system by default, saved in localStorage + JSON.
+12. STANDALONE: Single HTML file, no internet, works offline in Chrome on Android. Check button disabled until user types. No print button.
+13. WHEN USER SENDS NEXT PAGE PHOTO: Append new cards to same file in same format, keep all existing cards + logic unchanged, update pagesCovered/lastPage/nextPage, increment filename version. Ask user to Export old progress from old file and Import into new file.
+-->
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shokyouri - Spaced Repetition - p.32–35 onwards</title>
+<meta name="theme-color" content="#111111">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="小教理問答書">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%23111111'/%3E%3Ctext x='96' y='122' font-size='88' text-anchor='middle' fill='white'%3E%E5%B0%8F%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#f6f6f6;--card:#fff;--text:#111;--muted:#666;--border:#ddd;--btn:#111;--btn-text:#fff;--secondary:#eee;--ok:#e6f7e6;--bad:#ffe8e8}
+[data-theme="dark"]{--bg:#121212;--card:#1e1e1e;--text:#f5f5f5;--muted:#c8c8c8;--border:#333;--btn:#f0f0f0;--btn-text:#111;--secondary:#2a2a2a;--ok:#1e3a1e;--bad:#4a1e1e}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:var(--bg);color:var(--text)}
+.wrap{max-width:680px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;text-align:center;margin:8px 0 4px}
+.sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:12px}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.stat{background:var(--card);border-radius:12px;padding:10px 14px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.06);min-width:80px}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:12px;color:var(--muted)}
+.card{background:var(--card);border-radius:16px;padding:22px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.progress{height:8px;background:#eee;border-radius:99px;overflow:hidden;margin:12px 0}
+.progress div{height:100%;background:#111;width:0%}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.prompt{font-size:24px;line-height:1.6;margin:18px 0;white-space:pre-wrap}
+.hint{font-size:14px;color:var(--muted);margin-bottom:8px}
+input{width:100%;box-sizing:border-box;font-size:22px;padding:14px;border:2px solid #ddd;border-radius:12px;text-align:center}
+input:focus{outline:none;border-color:#111}
+button{width:100%;padding:14px;font-size:17px;border:0;border-radius:12px;margin-top:10px;cursor:pointer}
+#check{background:#111;color:#fff}
+#check:disabled{background:#ccc;color:var(--muted);cursor:not-allowed}
+.secondary{background:#eee;color:#111}
+.result{margin-top:14px;padding:14px;border-radius:12px;display:none;font-size:17px;line-height:1.6}
+.result.ok{background:#e6f7e6}
+.result.bad{background:#ffe8e8}
+.row{display:flex;gap:10px}.row button{flex:1}
+.badge{display:inline-block;font-size:12px;padding:4px 8px;border-radius:99px;background:#eee;margin-bottom:6px}
+.badge.grammar{background:#e0eaff}
+.badge.new{background:#d1fae5}
+.badge.due{background:#ffe8a3}
+.badge.mastered{background:#ddd6fe}
+.gradeRow{display:flex;gap:8px;margin-top:12px;display:none}
+.gradeRow button{flex:1;padding:12px;font-size:14px}
+.gradeRow button:nth-child(1){background:#fee2e2;color:#111}
+.gradeRow button:nth-child(2){background:#fef3c7}
+.gradeRow button:nth-child(3){background:#d1fae5}
+.gradeRow button:nth-child(4){background:#bfdbfe}
+select{width:100%;padding:12px;border-radius:12px;border:2px solid #ddd;font-size:15px;margin-top:8px}
+
+input{background:var(--card);color:var(--text);border-color:var(--border)}
+select{background:var(--card);color:var(--text);border-color:var(--border)}
+#check{background:var(--btn);color:var(--btn-text)}
+.secondary{background:var(--secondary);color:var(--text)}
+.badge{background:var(--secondary);color:var(--text)}
+
+/* --- Dark mode readability fixes --- */
+[data-theme="dark"] .sub, [data-theme="dark"] .hint, [data-theme="dark"] .meta, [data-theme="dark"] .stat span, [data-theme="dark"] #srInfo, [data-theme="dark"] #round, [data-theme="dark"] #fileStatus { color:#d0d0d0 !important; }
+[data-theme="dark"] .progress { background:#333 !important; }
+[data-theme="dark"] .progress div { background:#f0f0f0 !important; }
+[data-theme="dark"] .badge { background:#2a2a2a !important; color:#f0f0f0 !important; }
+[data-theme="dark"] .badge.grammar { background:#24344f !important; color:#cfe0ff !important; }
+[data-theme="dark"] .badge.new { background:#1e3a2a !important; color:#a8e8b8 !important; }
+[data-theme="dark"] .badge.due, [data-theme="dark"] .badge.review { background:#4a3a12 !important; color:#ffe8a3 !important; }
+[data-theme="dark"] .badge.mastered { background:#3a2f4f !important; color:#d8cfff !important; }
+[data-theme="dark"] .result.ok { background:#1e3a1e !important; color:#d8f0d8 !important; }
+[data-theme="dark"] .result.bad { background:#4a1e1e !important; color:#ffd8d8 !important; }
+[data-theme="dark"] .result.ok b, [data-theme="dark"] .result.bad b { color:#fff !important; }
+[data-theme="dark"] .missed { background:#3a2f14 !important; color:#ffe8a3 !important; border-color:#665500 !important; }
+[data-theme="dark"] #check:disabled { background:#333 !important; color:#888 !important; }
+[data-theme="dark"] input::placeholder { color:#888 !important; }
+[data-theme="dark"] .gradeRow button { color:#111 !important; } /* grade buttons stay light pills for contrast */
+[data-theme="dark"] .gradeRow button small { color:#444 !important; }
+[data-theme="dark"] select option { background:#1e1e1e; color:#f0f0f0; }
+
+.gradeRow button{color:#111} .gradeRow button small{color:#444}
+/* --- v13: Light-bg elements must keep DARK text in dark mode --- */
+[data-theme="dark"] .gradeRow button { background:#fecaca !important; color:#111 !important; }
+[data-theme="dark"] .gradeRow button:nth-child(1) { background:#fecaca !important; color:#111 !important; }
+[data-theme="dark"] .gradeRow button:nth-child(2) { background:#fde68a !important; color:#111 !important; }
+[data-theme="dark"] .gradeRow button:nth-child(3) { background:#a7f3d0 !important; color:#111 !important; }
+[data-theme="dark"] .gradeRow button:nth-child(4) { background:#bfdbfe !important; color:#111 !important; }
+[data-theme="dark"] .gradeRow button small { color:#333 !important; }
+[data-theme="dark"] label[for="importFile"] { background:#e5e5e5 !important; color:#111 !important; }
+[data-theme="dark"] #backupBtn { background:#fff !important; color:#111 !important; border-color:#ccc !important; }
+[data-theme="dark"] #exportBtn { background:#f0f0f0 !important; color:#111 !important; }
+[data-theme="dark"] .secondary { background:#2a2a2a !important; color:#f0f0f0 !important; }
+/* Any other light pill that might inherit white text */
+[data-theme="dark"] button[style*="background:#eee"], [data-theme="dark"] button[style*="background: #eee"] { color:#111 !important; }
+</style></head><body>
+<div class="wrap">
+<div style="display:flex;justify-content:space-between;align-items:center"><h1 style="margin:0">小教理問答書 — Spaced Repetition</h1><button id="themeBtn" style="width:auto;padding:8px 14px;background:var(--secondary);color:var(--text);font-size:14px">🌙 Dark</button></div>
+<div class="sub">p.32–35 onwards • Your progress is saved in this browser • Come back tomorrow and due cards will be waiting</div>
+<div class="stats">
+<div class="stat"><b id="sDue">0</b><span>Due today</span></div>
+<div class="stat"><b id="sNew">0</b><span>New</span></div>
+<div class="stat"><b id="sMastered">0</b><span>Mastered</span></div>
+<div class="stat"><b id="sTotal">0</b><span>Total cards</span></div>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0">
+<button id="exportBtn" style="width:auto;padding:10px 16px;background:#111;color:#fff;font-size:14px">⬇ Export progress file</button>
+<label for="importFile" style="background:#eee;color:#111;padding:10px 16px;border-radius:12px;font-size:14px;cursor:pointer">⬆ Import progress file</label>
+<input type="file" id="importFile" accept=".json,application/json" style="display:none">
+<button id="installBtn" style="width:auto;padding:10px 16px;background:#111;color:#fff;border:1px solid #111;font-size:14px">📱 Install app on homescreen</button>
+<button id="backupBtn" style="width:auto;padding:10px 16px;background:#fff;color:#111;border:1px solid #ddd;font-size:14px">Copy progress text</button>
+</div>
+<div id="fileStatus" style="text-align:center;font-size:13px;color:var(--muted);margin:4px 0">Progress file: not loaded yet — using browser storage for now. Export to save it in your folder.</div>
+<label style="font-size:13px;color:var(--muted)">Study:</label>
+<select id="mode">
+<option value="due">Due + New (recommended — spaced repetition)</option>
+<option value="all">All cards (full review)</option>
+<option value="page32">Only はじめに — Intro (p.32)</option><option value="page33">Only 聖書 — The Bible (p.33)</option><option value="page34">Only 聖書 — The Bible (p.34)</option><option value="page35">Only 聖書の用い方 — How to Use (p.35)</option>
+</select>
+<div class="card" style="margin-top:12px">
+<div class="meta"><span id="count"></span><span id="score"></span></div>
+<div class="progress"><div id="bar"></div></div>
+<div id="badge" class="badge"></div>
+<div id="srInfo" style="font-size:13px;color:var(--muted);margin:4px 0"></div>
+<div class="hint" id="hint"></div>
+<div class="prompt" id="prompt"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+<button id="hearSentence" class="secondary" style="flex:1">🔊 Hear sentence</button>
+</div>
+<div style="display:flex;gap:8px;align-items:center;margin:2px 0 8px"><label style="font-size:13px;color:var(--muted)">Voice:</label><select id="voiceSel" style="flex:1;font-size:14px"></select><button id="stopAudio" class="secondary" style="width:auto;padding:8px 12px">⏹ Stop</button></div>
+<div id="audioNote" style="font-size:12px;color:var(--muted);margin-bottom:6px"></div>
+<input id="answer" type="text" autocomplete="off" autocapitalize="off" placeholder="Type the missing Japanese word" />
+<button id="check" disabled>Check — disabled until you type</button>
+<div class="result" id="result"></div>
+<div class="gradeRow" id="gradeRow">
+<button id="gAgain">Again<br><small>~10 min</small></button>
+<button id="gHard">Hard<br><small>~1 day</small></button>
+<button id="gGood">Good<br><small>~3 days</small></button>
+<button id="gEasy">Easy<br><small>~7 days</small></button>
+</div>
+<div class="row"><button class="secondary" id="prev">← Previous</button><button class="secondary" id="next">Next →</button></div>
+<div class="row"><button class="secondary" id="shuffle">Shuffle</button><button class="secondary" id="restart">Restart session</button></div>
+</div>
+<div style="background:var(--card);border-radius:16px;padding:16px;margin-top:12px;font-size:14px;line-height:1.6">
+<b>How spaced repetition works here:</b><br>
+• <b>Again</b> = you missed it → comes back in this same session, then tomorrow<br>
+• <b>Hard</b> = you got it but struggled → comes back tomorrow<br>
+• <b>Good</b> = you got it → comes back in ~3 days<br>
+• <b>Easy</b> = you knew it instantly → comes back in ~7 days, then longer each time<br>
+• Get it right 3+ times in a row and it becomes <b>Mastered</b> — it only comes back every few weeks.<br>
+• <b>Dark mode:</b> Tap 🌙 Dark / ☀️ Light top-right. It follows your phone's system setting by default, and your choice is saved.<br>• <b>File saving:</b> Tap <b>Export progress file</b> → it downloads <b>shokyouri_progress.json</b> to the SAME folder as this HTML (Downloads). That JSON now includes: pages covered (p.32-35), last page, next page to send (p.36), per-page mastered/due/new counts, and your dark mode choice — so a new chat session can pick up exactly where you left off just from that file + this HTML. Keep that file next to the HTML. Next time, tap <b>Import progress file</b> and pick that .json to restore all your intervals. That's how progress lives outside the browser.<br>• Browser storage is still used as a backup, but the .json file is the real save.<br>
+• <b>To add pages:</b> send me a photo of p.36, I'll append it to this same file in the same format, with vocab + grammar fill-in-blank + spaced repetition. Same for p.34, p.35... to the end of the book.
+</div>
+<details style="background:var(--card);border-radius:16px;padding:16px;margin-top:12px;font-size:14px;line-height:1.6">
+<summary style="cursor:pointer;font-weight:bold">📖 How this deck is built — for new sessions / next pages</summary>
+<p><b>Two types only, both fill-in-the-blank in Japanese:</b></p>
+<ul>
+<li><b>VOCAB:</b> Real sentence from the book, one word → ___. Example: 小教理問答書は___と答の形… → <b>質問</b></li>
+<li><b>GRAMMAR:</b> Real sentence from the book, blank is a <b>Japanese</b> grammar word (particle / verb form). NEVER English. Example: 誰___小教理問答書を書きましたか。 → <b>が</b></li>
+</ul>
+<p><b>Rules:</b></p>
+<ul>
+<li>Every answer = ONE Japanese word only. No English answers, no phrases.</li>
+<li>Only sentences from the book. No outside examples.</li>
+<li>Hint = short English meaning, must NOT contain the answer. GRAMMAR line must also NEVER contain the answer — e.g. never write 'topic — は' when the answer is は.</li><li>Full translation = for long sentences, show the complete English translation of the whole sentence, not just the fragment. Example: the Q10 sentence about inspiration.</li><li>Kana = phonetic spelling of the answer, shown when you miss it. Example: 質問 → <b>しつもん</b></li>
+<li>If a sentence continues on the next page (p.33 → p.34), include the COMPLETE sentence.</li>
+<li>Badge shows section heading, not page number: e.g. <b>はじめに — Intro</b>, <b>聖書 — The Bible</b>, <b>聖書の用い方 — How to Use the Bible</b></li>
+<li>Check button stays disabled until you type. Spaced repetition: Again / Hard / Good / Easy.</li>
+<li>Progress is saved as <b>shokyouri_progress.json</b> in the same folder as this HTML.</li>
+</ul>
+<p><b>For a new AI session:</b> Upload this HTML + your latest shokyouri_progress.json, then send a photo of the next page. The AI should append that page in this exact format and update pagesCovered / nextPage.</p>
+</details>
+<p style="text-align:center;color:var(--muted);font-size:13px;margin-top:14px">Standalone file — works offline in Chrome. Progress saved in localStorage.</p>
+</div>
+<script>
+const allCards=[{"page": "32", "prompt": "私たちが、___勉強しようとするこの本は何といいますか。", "answer": "これから", "hint": "from now on", "full": "私たちが、これから勉強しようとするこの本は何といいますか。", "meaning": "What is the name of this book that we are about to study from now on?", "kana": "これから", "fullEnglish": "What is the name of this book that we are about to study from now on?", "curiosity": "🤔 From now on, we are starting something — what word opens the whole book's journey?"}, {"page": "32", "prompt": "私たちが、これから勉強しようとするこの本は___といいますか。", "answer": "何", "hint": "what", "full": "私たちが、これから勉強しようとするこの本は何といいますか。", "meaning": "What is it called?", "kana": "なん", "fullEnglish": "What is the book we are about to study called?", "curiosity": "🤔 The book is about to be named — what question word asks for its name?", "aliases": []}, {"page": "32", "prompt": "小教理問答書は___と答の形をとって教える本です。", "answer": "質問", "hint": "question", "full": "小教理問答書は質問と答の形をとって教える本です。", "meaning": "A book that teaches in question-and-answer form.", "kana": "しつもん", "fullEnglish": "The Small Catechism is a book that teaches in question-and-answer form.", "curiosity": "🤔 The book teaches in two parts that talk to each other — what is the first part called?"}, {"page": "32", "prompt": "小教理問答書は質問と答の___をとって教える本です。", "answer": "形", "hint": "form / shape", "full": "小教理問答書は質問と答の形をとって教える本です。", "meaning": "形 = form", "kana": "かたち", "fullEnglish": "The Small Catechism is a book that teaches in question-and-answer form.", "curiosity": "🤔 Questions and answers take a certain shape — what word names that shape?"}, {"page": "32", "prompt": "誰が小教理問答書を___か。", "answer": "書きました", "hint": "wrote", "full": "誰が小教理問答書を書きましたか。", "meaning": "Who wrote the Small Catechism?", "kana": "かきました", "fullEnglish": "Who wrote the Small Catechism?", "curiosity": "🤔 Someone wrote this little book long ago — who gets the credit, and what verb tells us he did it?"}, {"page": "32", "prompt": "マルチン・ルター___が書きました。", "answer": "博士", "hint": "Dr.", "full": "マルチン・ルター博士が書きました。", "meaning": "Dr. Martin Luther wrote it.", "kana": "はかせ", "fullEnglish": "Dr. Martin Luther wrote it.", "curiosity": "🤔 The author's title comes before his name — what title does the book give him?"}, {"page": "32", "prompt": "ルター博士の小教理問答書の___は何ですか。", "answer": "内容", "hint": "content", "full": "ルター博士の小教理問答書の内容は何ですか。", "meaning": "What is the content of Dr. Luther's Small Catechism?", "kana": "ないよう", "fullEnglish": "What is the content of Dr. Luther's Small Catechism?", "curiosity": "🤔 Luther's book has a centre — what word names what is inside it?"}, {"page": "32", "prompt": "キリスト教の教義の___です。", "answer": "要点", "hint": "main points", "full": "キリスト教の教義の要点です。", "meaning": "The chief points of Christian doctrine.", "kana": "ようてん", "fullEnglish": "The chief points of Christian doctrine.", "curiosity": "🤔 Christian teaching can be summed up — what word names its main points?"}, {"page": "32", "prompt": "キリスト教の教義の要点は___ですか。", "answer": "何", "hint": "what", "full": "キリスト教の教義の要点は何ですか。", "meaning": "What are the chief points?", "kana": "なん", "fullEnglish": "What are the chief points?", "curiosity": "🤔 Those main points are asked about — what little question word starts that question?", "aliases": []}, {"page": "32", "prompt": "次の___です。", "answer": "六つ", "hint": "six things", "full": "次の六つです。", "meaning": "They are the following six.", "kana": "むっつ", "fullEnglish": "They are the following six.", "curiosity": "🤔 How many main points are there? The book says 'the following' — what number comes next?"}, {"page": "32", "prompt": "[1] ___の戒め", "answer": "十", "hint": "ten", "full": "[1] 十の戒め", "meaning": "The Ten Commandments", "kana": "じゅう", "fullEnglish": "The Ten Commandments", "curiosity": "🤔 The first of the six is a list of rules — what number counts them?"}, {"page": "32", "prompt": "[2] 使徒___", "answer": "信条", "hint": "creed", "full": "[2] 使徒信条", "meaning": "The Apostles' Creed", "kana": "しんじょう", "fullEnglish": "The Apostles' Creed", "curiosity": "🤔 The second is what the apostles confessed — what word names a confession of faith?"}, {"page": "32", "prompt": "[3] 主の___", "answer": "祈り", "hint": "prayer", "full": "[3] 主の祈り", "meaning": "The Lord's Prayer", "kana": "いのり", "fullEnglish": "The Lord's Prayer", "curiosity": "🤔 The third is what Jesus taught us to say to God — what word names that kind of speaking to God?"}, {"page": "32", "prompt": "[4] ___の礼典", "answer": "洗礼", "hint": "baptism", "full": "[4] 洗礼の礼典", "meaning": "The Sacrament of Holy Baptism", "kana": "せんれい", "fullEnglish": "The Sacrament of Holy Baptism", "curiosity": "🤔 The fourth is a ceremony with water — what word names that washing?"}, {"page": "32", "prompt": "[5] 鍵の聖務と___", "answer": "ざんげ", "hint": "confession", "full": "[5] 鍵の聖務とざんげ", "meaning": "The Office of the Keys and Confession", "kana": "ざんげ", "fullEnglish": "The Office of the Keys and Confession", "aliases": ["懺悔"], "curiosity": "🤔 The fifth pairs the Keys with a practice of telling sins — what is that practice?"}, {"page": "32", "prompt": "[6] 聖壇の___", "answer": "礼典", "hint": "sacrament", "full": "[6] 聖壇の礼典", "meaning": "The Sacrament of the Altar", "kana": "れいてん", "fullEnglish": "The Sacrament of the Altar", "curiosity": "🤔 The sixth is about the Lord's Table — what word names a holy ceremony?"}, {"page": "32", "prompt": "ルターはこれらの六つの要点をどんな___から取りましたか。", "answer": "本", "hint": "book", "full": "ルターはこれらの六つの要点をどんな本から取りましたか。", "meaning": "From what kind of book did Luther take these six chief points?", "kana": "ほん", "fullEnglish": "From what kind of book did Luther take these six chief points?", "curiosity": "🤔 Luther took the six points from somewhere — what kind of book was his source?"}, {"page": "32", "prompt": "ルターはこのキリスト教の教義の要点を___から取りました。", "answer": "聖書", "hint": "Bible", "full": "ルターはこのキリスト教の教義の要点を聖書から取りました。", "meaning": "Luther took them from the Bible.", "kana": "せいしょ", "fullEnglish": "Luther took these chief points of Christian doctrine from the Bible.", "curiosity": "🤔 The source book itself — what is its name in this sentence?"}, {"page": "32", "prompt": "西暦___年発行", "answer": "1529", "hint": "year", "full": "西暦1529年発行", "meaning": "Published in A.D. 1529", "kana": "せんごひゃくにじゅうきゅう", "fullEnglish": "Published in A.D. 1529", "curiosity": "🤔 When did this book come out? The year sits in the middle of the Reformation — which year?"}, {"page": "32", "prompt": "___教の教義の要点です。", "answer": "キリスト", "hint": "Christ", "full": "キリスト教の教義の要点です。", "meaning": "Christian doctrine", "kana": "キリスト", "fullEnglish": "Christian doctrine", "curiosity": "🤔 Whose teaching are these points about? The name is at the very start — whose?"}, {"page": "32", "prompt": "これから勉強___とするこの本は何といいますか。\nGRAMMAR: about-to form — 勉強する → 勉強___とする", "answer": "しよう", "hint": "about to / let's", "full": "これから勉強しようとするこの本は何といいますか。", "meaning": "What is this book called, which we are about to study from now on?", "kana": "しよう", "fullEnglish": "What is this book called, which we are about to study from now on?", "curiosity": "🤔 We are 'about to' study — what small verb form shows something is just starting?"}, {"page": "32", "prompt": "小教理問答書は質問と答の形___とって教える本です。\nGRAMMAR: particle after 形 — 形___とって", "answer": "を", "hint": "object marker", "full": "小教理問答書は質問と答の形をとって教える本です。", "meaning": "形をとって = taking the form", "kana": "を", "fullEnglish": "The Small Catechism is a book that teaches in question-and-answer form.", "curiosity": "🤔 The book 'takes' a form — what tiny marker shows what is being taken?"}, {"page": "32", "prompt": "質問と答の形をとって___本です。\nGRAMMAR: describing words come before the noun — [describing] + ___", "answer": "教える", "hint": "to teach", "full": "質問と答の形をとって教える本です。", "meaning": "It is a book that teaches by taking the form of questions and answers.", "kana": "おしえる", "fullEnglish": "It is a book that teaches by taking the form of questions and answers.", "curiosity": "🤔 The book does not just sit there — what does it do with questions and answers?"}, {"page": "32", "prompt": "誰___小教理問答書を書きましたか。\nGRAMMAR: WHO is doing it — fill in the correct grammar word", "answer": "が", "hint": "subject marker", "full": "誰が小教理問答書を書きましたか。", "meaning": "Who wrote the Small Catechism?", "kana": "が", "fullEnglish": "Who wrote the Small Catechism?", "curiosity": "🤔 Who wrote it? The marker after 'who' points to the doer — which marker?"}, {"page": "32", "prompt": "マルチン・ルター博士___書きました。\nGRAMMAR: WHO did it — fill in the correct grammar word", "answer": "が", "hint": "subject marker", "full": "マルチン・ルター博士が書きました。", "meaning": "Dr. Martin Luther wrote it.", "kana": "が", "fullEnglish": "Dr. Martin Luther wrote it.", "curiosity": "🤔 Luther did the writing — what marker after his name shows he is the doer?"}, {"page": "32", "prompt": "ルター___このキリスト教の教義の要点を聖書から取りました。\nGRAMMAR: topic — fill in the correct grammar word", "answer": "は", "hint": "topic marker", "full": "ルターはこのキリスト教の教義の要点を聖書から取りました。", "meaning": "ルターは = as for Luther", "kana": "は", "fullEnglish": "Luther took these chief points of Christian doctrine from the Bible.", "curiosity": "🤔 Luther is the topic now — what marker sets him up as the topic?"}, {"page": "32", "prompt": "ルターはこのキリスト教の教義の要点___聖書から取りました。\nGRAMMAR: what was taken — fill in the correct grammar word", "answer": "を", "hint": "object marker", "full": "ルターはこのキリスト教の教義の要点を聖書から取りました。", "meaning": "要点を = the points (object)", "kana": "を", "fullEnglish": "Luther took these chief points of Christian doctrine from the Bible.", "curiosity": "🤔 Luther took the points — what marker shows what he took?"}, {"page": "32", "prompt": "ルターはこのキリスト教の教義の要点を聖書___取りました。\nGRAMMAR: from where — fill in the correct grammar word", "answer": "から", "hint": "from", "full": "ルターはこのキリスト教の教義の要点を聖書から取りました。", "meaning": "聖書から = from the Bible", "kana": "から", "fullEnglish": "Luther took these chief points of Christian doctrine from the Bible.", "curiosity": "🤔 The points came out of a book — what word means 'out of' / 'from'?"}, {"page": "32", "prompt": "小教理問答書___何ですか。\nGRAMMAR: asking what it MEANS — fill in the correct grammar word", "answer": "とは", "hint": "definition", "full": "小教理問答書とは何ですか。", "meaning": "What is the Small Catechism?", "kana": "とは", "fullEnglish": "What is the Small Catechism?", "curiosity": "🤔 'What is the Small Catechism?' — what little phrase turns this into a definition question?"}, {"page": "32", "prompt": "小教理問答書___質問と答の形をとって教える本です。\nGRAMMAR: topic — fill in the correct grammar word", "answer": "は", "hint": "topic marker", "full": "小教理問答書は質問と答の形をとって教える本です。", "meaning": "小教理問答書は = as for the Small Catechism", "kana": "は", "fullEnglish": "The Small Catechism is a book that teaches in question-and-answer form.", "curiosity": "🤔 The book 'is' a teaching book — what marker sets the book up as the topic?"}, {"page": "33", "prompt": "聖書とは、___ですか。", "answer": "何", "hint": "what", "full": "聖書とは、何ですか。", "meaning": "What is the Bible?", "kana": "なん", "fullEnglish": "What is the Bible?", "curiosity": "🤔 What is the Bible? The question is short — what question word asks it?", "aliases": []}, {"page": "33", "prompt": "聖書は、神の「___」です。", "answer": "みことば", "hint": "word of God", "full": "聖書は、神の「みことば」です。", "meaning": "The Bible is God's 'Word'.", "kana": "みことば", "fullEnglish": "The Bible is God's 'Word'.", "aliases": ["み言葉", "御言葉", "御ことば", "御言葉"], "curiosity": "🤔 The Bible is God's something in quotes — what word is in those quotes?"}, {"page": "33", "prompt": "だれが、聖書を___か。", "answer": "書き記しました", "hint": "wrote down", "full": "だれが、聖書を書き記しましたか。", "meaning": "Who wrote down the Bible?", "kana": "かきしるしました", "fullEnglish": "Who wrote down the Bible?", "curiosity": "🤔 Someone wrote the Bible down — what whole action, past tense, tells us they did it?"}, {"page": "33", "prompt": "預言者や福音記者や___たちが、聖書を書き記しました。", "answer": "使徒", "hint": "apostles", "full": "預言者や福音記者や使徒たちが、聖書を書き記しました。", "meaning": "Prophets, evangelists, and apostles wrote it.", "kana": "しと", "fullEnglish": "Prophets, evangelists, and apostles wrote it.", "curiosity": "🤔 Prophets, evangelists, and one more group wrote it — who is the third group?"}, {"page": "33", "prompt": "預言者は旧約聖書を___、福音記者や使徒たちは、新約聖書を記しました。", "answer": "記し", "hint": "wrote", "full": "預言者は旧約聖書を記し、福音記者や使徒たちは、新約聖書を記しました。", "meaning": "Prophets wrote the Old Testament.", "kana": "しるし", "fullEnglish": "Prophets wrote the Old Testament.", "curiosity": "🤔 Prophets wrote the Old Testament — what single verb, in its connecting form, says they wrote?"}, {"page": "33", "prompt": "福音記者や使徒たちは、新約聖書を___。", "answer": "記しました", "hint": "wrote", "full": "福音記者や使徒たちは、新約聖書を記しました。", "meaning": "Evangelists and apostles wrote the New Testament.", "kana": "しるしました", "fullEnglish": "Evangelists and apostles wrote the New Testament.", "curiosity": "🤔 Evangelists and apostles wrote the New — what whole past-tense action says they wrote it?"}, {"page": "33", "prompt": "聖書は、人間が書いたにもかかわらず、なぜ「神の___」なのでしょうか。", "answer": "みことば", "hint": "word of God", "full": "聖書は、人間が書いたにもかかわらず、なぜ「神のみことば」なのでしょうか。", "meaning": "Why is it 'God's Word' though humans wrote it?", "kana": "みことば", "fullEnglish": "Why is it 'God's Word' though humans wrote it?", "aliases": ["み言葉", "御言葉", "御ことば", "御言葉"], "curiosity": "🤔 Humans wrote it, yet it is called God's Word — what word in quotes explains why?"}, {"page": "33", "prompt": "聖書は、人々が神の___を受けて書き記したものですから、「神のみことば」なのです。", "answer": "霊感", "hint": "inspiration", "full": "聖書は、人々が神の霊感を受けて書き記したものですから、「神のみことば」なのです。", "meaning": "Because people wrote it by receiving God's inspiration.", "kana": "れいかん", "fullEnglish": "Because people wrote it after receiving God's inspiration, it is 'God's Word'.", "curiosity": "🤔 People wrote because they received something from God — what is that something?"}, {"page": "33", "prompt": "神の霊感を___とはどういうことですか。", "answer": "受けた", "hint": "received", "full": "神の霊感を受けたとはどういうことですか。", "meaning": "What does it mean to have received God's inspiration?", "kana": "うけた", "fullEnglish": "What does it mean to have received God's inspiration?", "curiosity": "🤔 They 'received' God's inspiration — what past-tense word says they received it?"}, {"page": "33", "prompt": "聖霊が人々を動かして筆を___、彼らの心の中に表現すべき思想と、書き記すべき言葉を与え、聖書を書かせたということです。", "answer": "取らせ", "hint": "make take up / take", "full": "神の霊感を受けたとは、聖霊が人々を動かして筆を取らせ、彼らの心の中に表現すべき思想と、書き記すべき言葉を与え、聖書を書かせたということです。", "meaning": "The Holy Spirit moved people to take up the pen and write the Bible.", "kana": "とらせ", "fullEnglish": "To have received God's inspiration means this: the Holy Spirit moved people to take up the pen, put into their minds the thoughts to be expressed and gave them the words to write down, and had them write the Bible.", "curiosity": "🤔 The Spirit moved people to take up the pen — what verb means 'made them take up'?"}, {"page": "33", "prompt": "彼らの心の中に表現すべき___と、書き記すべき言葉を与え、聖書を書かせたということです。", "answer": "思想", "hint": "thought / idea", "full": "神の霊感を受けたとは、聖霊が人々を動かして筆を取らせ、彼らの心の中に表現すべき思想と、書き記すべき言葉を与え、聖書を書かせたということです。", "meaning": "The thoughts to express in their minds.", "kana": "しそう", "fullEnglish": "To have received God's inspiration means this: the Holy Spirit moved people to take up the pen, put into their minds the thoughts to be expressed and gave them the words to write down, and had them write the Bible.", "curiosity": "🤔 God put something into their hearts to express — what word names those inner thoughts?"}, {"page": "33", "prompt": "書き記すべき___を与え、聖書を書かせたということです。", "answer": "言葉", "hint": "words", "full": "神の霊感を受けたとは、聖霊が人々を動かして筆を取らせ、彼らの心の中に表現すべき思想と、書き記すべき言葉を与え、聖書を書かせたということです。", "meaning": "The words to write down.", "kana": "ことば", "fullEnglish": "To have received God's inspiration means this: the Holy Spirit moved people to take up the pen, put into their minds the thoughts to be expressed and gave them the words to write down, and had them write the Bible.", "aliases": ["ことば"], "curiosity": "🤔 God gave them something to write down — what word names the things they wrote?"}, {"page": "33", "prompt": "聖書はすべて、神の霊感によるもので、教えと___と矯正と義の訓練のために有益です。", "answer": "戒め", "hint": "reproof / rebuke", "full": "聖書はすべて、神の霊感によるもので、教えと戒めと矯正と義の訓練のために有益です。", "meaning": "All scripture is given by inspiration of God, and is profitable for doctrine, for reproof, for correction, for instruction in righteousness. (2 Timothy 3:16, KJV)", "kana": "いましめ", "fullEnglish": "All scripture is given by inspiration of God, and is profitable for doctrine, for reproof, for correction, for instruction in righteousness. (2 Timothy 3:16, KJV)", "curiosity": "🤔 Scripture is useful for teaching, rebuke, correction, training — the second use is a sharp word for telling someone they are wrong — what is it?"}, {"page": "33", "prompt": "教えと戒めと___と義の訓練のために有益です。", "answer": "矯正", "hint": "correction", "full": "教えと戒めと矯正と義の訓練のために有益です。", "meaning": "Teaching, rebuke, correction, training in righteousness.", "kana": "きょうせい", "fullEnglish": "Teaching, rebuke, correction, training in righteousness.", "curiosity": "🤔 The third use fixes what is crooked — what word names that fixing?"}, {"page": "33", "prompt": "預言は決して人間の___によってもたらされたのではなく、聖霊に動かされた人たちが語りました。", "answer": "意志", "hint": "will", "full": "預言は決して人間の意志によってもたらされたのではなく、聖霊に動かされた人たちが語りました。", "meaning": "For the prophecy came not in old time by the will of man: but holy men of God spake as they were moved by the Holy Ghost. (2 Peter 1:21, KJV)", "kana": "いし", "fullEnglish": "For the prophecy came not in old time by the will of man: but holy men of God spake as they were moved by the Holy Ghost. (2 Peter 1:21, KJV)", "curiosity": "🤔 Prophecy never came by human something — what word names the inner drive that did NOT bring it?"}, {"page": "33", "prompt": "聖霊に動かされた人たちが、神からのことばを___のだからです。", "answer": "語った", "hint": "spoke", "full": "聖霊に動かされた人たちが、神からのことばを語ったのだからです。", "meaning": "It is because people moved by the Holy Spirit spoke words from God.", "kana": "かたった", "fullEnglish": "It is because people moved by the Holy Spirit spoke words from God.", "curiosity": "🤔 Holy men did something with God's words — what past-tense word says they spoke them?"}, {"page": "33", "prompt": "聖書___、神の「みことば」です。\nGRAMMAR: topic — fill in the correct grammar word", "answer": "は", "hint": "topic marker", "full": "聖書は、神の「みことば」です。", "meaning": "The Bible is God's 'Word'.", "kana": "は", "fullEnglish": "The Bible is God's 'Word'.", "curiosity": "🤔 The Bible 'is' God's Word — what marker sets the Bible as the topic?"}, {"page": "33", "prompt": "聖書は、神___「みことば」です。\nGRAMMAR: whose Word — fill in the correct grammar word", "answer": "の", "hint": "possessive", "full": "聖書は、神の「みことば」です。", "meaning": "The Bible is God's 'Word'.", "kana": "の", "fullEnglish": "The Bible is God's 'Word'.", "curiosity": "🤔 It is God's Word — what tiny word shows belonging, God's?"}, {"page": "33", "prompt": "だれ___、聖書を書き記しましたか。\nGRAMMAR: WHO did it — fill in the correct grammar word", "answer": "が", "hint": "subject marker", "full": "だれが、聖書を書き記しましたか。", "meaning": "Who wrote down the Bible?", "kana": "が", "fullEnglish": "Who wrote down the Bible?", "curiosity": "🤔 Who wrote it? The marker after 'who' points to the doer — which one?"}, {"page": "33", "prompt": "預言者や福音記者や使徒たち___、聖書を書き記しました。\nGRAMMAR: WHO did it — fill in the correct grammar word", "answer": "が", "hint": "subject marker", "full": "預言者や福音記者や使徒たちが、聖書を書き記しました。", "meaning": "Prophets, evangelists, and apostles wrote down the Bible.", "kana": "が", "fullEnglish": "Prophets, evangelists, and apostles wrote down the Bible.", "curiosity": "🤔 Prophets and apostles did the writing — what marker after them shows they are the doers?"}, {"page": "33", "prompt": "預言者は旧約聖書___記し、福音記者や使徒たちは、新約聖書を記しました。\nGRAMMAR: what was written — fill in the correct grammar word", "answer": "を", "hint": "object marker", "full": "預言者は旧約聖書を記し、福音記者や使徒たちは、新約聖書を記しました。", "meaning": "Prophets wrote the Old Testament, and evangelists and apostles wrote the New Testament.", "kana": "を", "fullEnglish": "Prophets wrote the Old Testament, and evangelists and apostles wrote the New Testament.", "curiosity": "🤔 Prophets wrote the Old Testament — what marker shows what they wrote?"}, {"page": "33", "prompt": "聖書___はこの本の巻末にある『付録』を参照。\nGRAMMAR: about — fill in the correct grammar word", "answer": "について", "hint": "about", "full": "聖書についてはこの本の巻末にある『付録』を参照。", "meaning": "For more on the Bible, see the Appendix at the end of this book.", "kana": "について", "fullEnglish": "For more on the Bible, see the Appendix at the end of this book.", "curiosity": "🤔 For more on the Bible, the book points elsewhere — what phrase means 'about' / 'concerning'?"}, {"page": "33", "prompt": "聖書は、人間が書いた___、なぜ「神のみことば」なのでしょうか。\nGRAMMAR: even though / despite — fill in the correct grammar word", "answer": "にもかかわらず", "hint": "even though / despite", "full": "聖書は、人間が書いたにもかかわらず、なぜ「神のみことば」なのでしょうか。", "meaning": "Even though the Bible was written by humans, why is it 'God's Word alone'?", "kana": "にもかかわらず", "fullEnglish": "Even though the Bible was written by humans, why is it 'God's Word alone'?", "curiosity": "🤔 Humans wrote it, 'despite' that it is God's Word — what phrase means 'even though'?"}, {"page": "33", "prompt": "聖書は、人々が神の霊感を受けて書き記したもの___、「神のみことば」なのです。\nGRAMMAR: therefore / because — fill in the correct grammar word", "answer": "ですから", "hint": "therefore / because", "full": "聖書は、人々が神の霊感を受けて書き記したものですから、「神のみことば」なのです。", "meaning": "〜ですから = because", "kana": "ですから", "fullEnglish": "Because people wrote it after receiving God's inspiration, it is 'God's Word'.", "curiosity": "🤔 Because they received inspiration, therefore it is God's Word — what word means 'therefore'?"}, {"page": "33", "prompt": "神の霊感を受けた___、聖霊が人々を動かして筆を取らせました。\nGRAMMAR: asking what it MEANS — fill in the correct grammar word", "answer": "とは", "hint": "definition", "full": "神の霊感を受けたとは、聖霊が人々を動かして筆を取らせました。", "meaning": "To have received God's inspiration means the Holy Spirit moved people to take up the pen.", "kana": "とは", "fullEnglish": "To have received God's inspiration means the Holy Spirit moved people to take up the pen.", "curiosity": "🤔 'To have received inspiration means…' — what phrase turns this into a definition?"}, {"page": "33", "prompt": "聖霊___人々を動かして筆を取らせ、彼らの心の中に思想を与えました。\nGRAMMAR: WHO did it — fill in the correct grammar word", "answer": "が", "hint": "subject marker", "full": "神の霊感を受けたとは、聖霊が人々を動かして筆を取らせ、彼らの心の中に表現すべき思想と、書き記すべき言葉を与え、聖書を書かせたということです。", "meaning": "聖霊が = the Holy Spirit (subject). Complete sentence p.33 → p.34", "kana": "が", "fullEnglish": "To have received God's inspiration means this: the Holy Spirit moved people to take up the pen, put into their minds the thoughts to be expressed and gave them the words to write down, and had them write the Bible.", "curiosity": "🤔 The Spirit moved people — what marker after 'Spirit' shows the Spirit is the mover?"}, {"page": "33", "prompt": "神の霊感を受けたとは、聖霊が人々を動かして筆を取らせ、彼らの心の中に表現すべき思想と、書き記すべき言葉を与え、聖書を書かせたということです。これを___霊感といいます。", "answer": "逐語", "hint": "word-by-word", "full": "神の霊感を受けたとは、聖霊が人々を動かして筆を取らせ、彼らの心の中に表現すべき思想と、書き記すべき言葉を与え、聖書を書かせたということです。これを逐語霊感といいます。", "meaning": "To have received God's inspiration means this: the Holy Spirit moved people to take up the pen, put into their minds the thoughts to be expressed and gave them the words to write down, and had them write the Bible. This is called verbal inspiration.", "kana": "ちくご", "fullEnglish": "To have received God's inspiration means this: the Holy Spirit moved people to take up the pen, put into their minds the thoughts to be expressed and gave them the words to write down, and had them write the Bible. This is called verbal inspiration.", "curiosity": "🤔 This kind of inspiration has a name with 'word' in it — what word means 'word-by-word'?"}, {"page": "33", "prompt": "逐語霊感 = ___与えられた霊感", "answer": "一語一語", "hint": "one word at a time", "full": "逐語霊感 = 一語一語与えられた霊感", "meaning": "Verbal inspiration is inspiration given one word at a time.", "kana": "いちごいちご", "fullEnglish": "Verbal inspiration is inspiration given one word at a time.", "curiosity": "🤔 Verbal inspiration was given how? One at a time — what phrase says 'one word at a time'?"}, {"page": "34", "prompt": "それでは、聖書のすべては、どなたの___ですか。", "answer": "言葉", "hint": "words", "full": "それでは、聖書のすべては、どなたの言葉ですか。", "meaning": "Whose words is all of Scripture?", "kana": "ことば", "fullEnglish": "Whose words is all of Scripture?", "aliases": ["ことば"], "curiosity": "🤔 All of Scripture is whose words? The question asks 'whose' — what word names the 'words' themselves?"}, {"page": "34", "prompt": "聖書の___は、すべて、神のみことばです。", "answer": "一言一句", "hint": "every word", "full": "聖書の一言一句は、すべて、神のみことばです。", "meaning": "Every single word of Scripture is God's Word.", "kana": "いちごんいっく", "fullEnglish": "Every single word of Scripture is God's Word.", "curiosity": "🤔 Every bit of Scripture is God's Word — what phrase means 'every single word'?"}, {"page": "34", "prompt": "それですから、聖書には、どこにも___がありません。", "answer": "誤り", "hint": "error", "full": "それですから、聖書には、どこにも誤りがありません。", "meaning": "Therefore there is no error anywhere in Scripture.", "kana": "あやまり", "fullEnglish": "Therefore there is no error anywhere in Scripture.", "curiosity": "🤔 Therefore there is no something anywhere in Scripture — what word names a mistake?"}, {"page": "34", "prompt": "真理によって彼らを___別ってください。", "answer": "聖め", "hint": "sanctify", "full": "真理によって彼らを聖め別ってください。", "meaning": "Sanctify them through thy truth: thy word is truth. (John 17:17, KJV)", "kana": "きよめ", "fullEnglish": "Sanctify them through thy truth: thy word is truth. (John 17:17, KJV)", "aliases": ["清め"], "curiosity": "🤔 'Sanctify them through thy truth' — what verb means 'make holy / set apart'?"}, {"page": "34", "prompt": "あなたのみことばは___です。", "answer": "真理", "hint": "truth", "full": "あなたのみことばは真理です。", "meaning": "Your word is truth.", "kana": "しんり", "fullEnglish": "Your word is truth.", "curiosity": "🤔 'Thy word is…' — what word completes 'thy word is truth'?"}, {"page": "34", "prompt": "聖書は___ものではない。", "answer": "廃棄される", "hint": "broken / abolished", "full": "聖書は廃棄されるものではない。", "meaning": "And the scripture cannot be broken. (John 10:35, KJV)", "kana": "はいきされる", "fullEnglish": "And the scripture cannot be broken. (John 10:35, KJV)", "curiosity": "🤔 Scripture cannot be what? It cannot be undone or thrown away — what passive word says that?"}, {"page": "34", "prompt": "神は、どんな___で私たちに聖書を与えられたのですか。", "answer": "目的", "hint": "purpose", "full": "神は、どんな目的で私たちに聖書を与えられたのですか。", "meaning": "For what purpose did God give us the Bible?", "kana": "もくてき", "fullEnglish": "For what purpose did God give us the Bible?", "curiosity": "🤔 God gave us the Bible for a reason — what word names a reason / purpose?"}, {"page": "34", "prompt": "神は「キリスト・イエスを信じる信仰による___を受けさせる知恵」を私たちに与えました。", "answer": "救い", "hint": "salvation", "full": "神は「キリスト・イエスを信じる信仰による救いを受けさせる知恵」を私たちに与えました。", "meaning": "God gave us 'the wisdom that causes us to receive salvation through faith in Christ Jesus'.", "kana": "すくい", "fullEnglish": "God gave us 'the wisdom that causes us to receive salvation through faith in Christ Jesus'.", "curiosity": "🤔 God gave us wisdom that leads to something through faith — what is that something we receive?"}, {"page": "34", "prompt": "また聖い生活を送る事ができるように、私たちを___ために、聖書を与えられました。", "answer": "訓練する", "hint": "train", "full": "また聖い生活を送る事ができるように、私たちを訓練するために、聖書を与えられました。", "meaning": "To train us to live a holy life.", "kana": "くんれんする", "fullEnglish": "To train us to live a holy life.", "curiosity": "🤔 God gave the Bible to do something to us so we can live holy — what word means 'train'?"}, {"page": "34", "prompt": "この賜物について話すには、人の知恵に教えられたことばを___、御霊に教えられたことばを用います。", "answer": "用いず", "hint": "not using", "full": "この賜物について話すには、人の知恵に教えられたことばを用いず、御霊に教えられたことばを用います。", "meaning": "Which things also we speak, not in the words which man's wisdom teacheth, but which the Holy Ghost teacheth; (1 Corinthians 2:13, KJV)", "kana": "もちいず", "fullEnglish": "Which things also we speak, not in the words which man's wisdom teacheth, but which the Holy Ghost teacheth; (1 Corinthians 2:13, KJV)", "curiosity": "🤔 We do not speak in human wisdom's words — what whole negative form says 'not using'?"}, {"page": "34", "prompt": "その御霊のことばをもって御霊のことを___のです。", "answer": "解く", "hint": "explain", "full": "その御霊のことばをもって御霊のことを解くのです。", "meaning": "Comparing spiritual things with spiritual. (1 Corinthians 2:13, KJV)", "kana": "とく", "fullEnglish": "Comparing spiritual things with spiritual. (1 Corinthians 2:13, KJV)", "curiosity": "🤔 We explain Spirit things with Spirit words — what verb means 'explain / untangle'?"}, {"page": "34", "prompt": "聖書の一言一句___、すべて、神のみことばです。\nGRAMMAR: topic — fill in the correct grammar word", "answer": "は", "hint": "topic marker", "full": "聖書の一言一句は、すべて、神のみことばです。", "meaning": "Every single word of Scripture is God's Word.", "kana": "は", "fullEnglish": "Every single word of Scripture is God's Word.", "curiosity": "🤔 Every word of Scripture is God's Word — what marker sets 'every word' as the topic?"}, {"page": "34", "prompt": "聖書___一言一句は、すべて、神のみことばです。\nGRAMMAR: whose — fill in the correct grammar word", "answer": "の", "hint": "possessive", "full": "聖書の一言一句は、すべて、神のみことばです。", "meaning": "Every single word of Scripture is God's Word.", "kana": "の", "fullEnglish": "Every single word of Scripture is God's Word.", "curiosity": "🤔 Every word of Scripture — what tiny word shows belonging, 'of Scripture'?"}, {"page": "34", "prompt": "聖書には、___誤りがありません。\nGRAMMAR: anywhere / not even one place — fill in the correct grammar word", "answer": "どこにも", "hint": "anywhere / not even one place", "full": "聖書には、どこにも誤りがありません。", "meaning": "There is no error anywhere in Scripture.", "kana": "どこにも", "fullEnglish": "There is no error anywhere in Scripture.", "curiosity": "🤔 There is no error 'not even in one place' — what phrase means 'anywhere / in any place'?"}, {"page": "34", "prompt": "神は、どんな目的___私たちに聖書を与えられたのですか。\nGRAMMAR: for what purpose — fill in the correct grammar word", "answer": "で", "hint": "for / by", "full": "神は、どんな目的で私たちに聖書を与えられたのですか。", "meaning": "For what purpose did God give us the Bible?", "kana": "で", "fullEnglish": "For what purpose did God give us the Bible?", "curiosity": "🤔 'For what purpose did God give us the Bible?' — what marker means 'for' / 'by' here?"}, {"page": "34", "prompt": "神は「キリスト・イエスを信じる信仰による救いを受けさせる知恵」___私たちに与えました。\nGRAMMAR: what was given — fill in the correct grammar word", "answer": "を", "hint": "object marker", "full": "神は「キリスト・イエスを信じる信仰による救いを受けさせる知恵」を私たちに与えました。", "meaning": "God gave us 'wisdom to receive salvation through faith in believing in Christ Jesus'.", "kana": "を", "fullEnglish": "God gave us 'wisdom to receive salvation through faith in believing in Christ Jesus'.", "curiosity": "🤔 God gave us wisdom — what marker shows what He gave?"}, {"page": "34", "prompt": "それでは、聖書のすべては、どなた___言葉ですか。\nGRAMMAR: whose — fill in the correct grammar word", "answer": "の", "hint": "possessive", "full": "それでは、聖書のすべては、どなたの言葉ですか。", "meaning": "Whose words, then, is all of Scripture?", "kana": "の", "fullEnglish": "Whose words, then, is all of Scripture?", "curiosity": "🤔 'Whose words is all of Scripture?' — what tiny word shows belonging, 'whose'?"}, {"page": "35", "prompt": "私たちは、聖書をどのように___か。", "answer": "用いなければなりません", "hint": "must use", "full": "私たちは、聖書をどのように用いなければなりませんか。", "meaning": "How must we use the Bible?", "kana": "もちいなければなりません", "fullEnglish": "How must we use the Bible?", "curiosity": "🤔 How must we use the Bible? The answer is a whole 'must' form — what is it?"}, {"page": "35", "prompt": "勤勉に、また敬虔な心をもって聖書を___、研究し、注意深くその朗読や説明を聞き、これを信じなければなりません。", "answer": "読み", "hint": "read", "full": "勤勉に、また敬虔な心をもって聖書を読み、研究し、注意深くその朗読や説明を聞き、これを信じなければなりません。", "meaning": "We must read the Bible diligently and with a reverent heart, study it, listen carefully to its reading and explanation, and believe it.", "kana": "よみ", "fullEnglish": "We must read the Bible diligently and with a reverent heart, study it, listen carefully to its reading and explanation, and believe it.", "curiosity": "🤔 With a reverent heart we do what to the Bible first? We open it and take it in — what verb?"}, {"page": "35", "prompt": "勤勉に、また敬虔な心をもって聖書を読み、___、注意深くその朗読や説明を聞き、これを信じなければなりません。", "answer": "研究し", "hint": "study", "full": "勤勉に、また敬虔な心をもって聖書を読み、研究し、注意深くその朗読や説明を聞き、これを信じなければなりません。", "meaning": "We must read the Bible diligently and with a reverent heart, study it, listen carefully to its reading and explanation, and believe it.", "kana": "けんきゅうし", "fullEnglish": "We must read the Bible diligently and with a reverent heart, study it, listen carefully to its reading and explanation, and believe it.", "curiosity": "🤔 After reading, we do what next? We dig into it — what verb, in its connecting form?"}, {"page": "35", "prompt": "これを信じ、これに___歩まなければなりません。", "answer": "従って", "hint": "follow / walk according to", "full": "これを信じ、これに従って歩まなければなりません。", "meaning": "We must believe this and walk according to it.", "kana": "したがって", "fullEnglish": "We must believe this and walk according to it.", "curiosity": "🤔 Believe it and then do what with it? Walk in line with it — what verb means 'follow'?"}, {"page": "35", "prompt": "また幼いころから聖書に親しんで来たことを知っているからです。聖書はあなたに知恵を与えてキリスト・イエスに対する信仰による___を受けさせることができるのです。", "answer": "救い", "hint": "salvation", "full": "また幼いころから聖書に親しんで来たことを知っているからです。聖書はあなたに知恵を与えてキリスト・イエスに対する信仰による救いを受けさせることができるのです。", "meaning": "And that from a child thou hast known the holy scriptures, which are able to make thee wise unto salvation through faith which is in Christ Jesus. (2 Timothy 3:15, KJV)", "kana": "すくい", "fullEnglish": "And that from a child thou hast known the holy scriptures, which are able to make thee wise unto salvation through faith which is in Christ Jesus. (2 Timothy 3:15, KJV)", "curiosity": "🤔 From childhood Timothy knew the Scriptures — they give wisdom leading to what through faith?"}, {"page": "35", "prompt": "それは、神の人が、すべての良い働きのためにふさわしい十分に___者となるためです。", "answer": "整えられた", "hint": "equipped / furnished", "full": "それは、神の人が、すべての良い働きのためにふさわしい十分に整えられた者となるためです。", "meaning": "That the man of God may be perfect, throughly furnished unto all good works. (2 Timothy 3:17, KJV)", "kana": "ととのえられた", "fullEnglish": "That the man of God may be perfect, throughly furnished unto all good works. (2 Timothy 3:17, KJV)", "curiosity": "🤔 The man of God becomes thoroughly what? Ready and equipped — what passive word says 'furnished'?"}, {"page": "35", "prompt": "あなたのみことばは、私の足の___、私の道の光です。", "answer": "ともしび", "hint": "lamp", "full": "あなたのみことばは、私の足のともしび、私の道の光です。", "meaning": "Thy word is a lamp unto my feet, and a light unto my path. (Psalm 119:105, KJV)", "kana": "ともしび", "fullEnglish": "Thy word is a lamp unto my feet, and a light unto my path. (Psalm 119:105, KJV)", "aliases": ["灯", "灯火", "燈", "燈火"], "curiosity": "🤔 Thy word is a what for my feet? Something that gives light in the dark — what is it?"}, {"page": "35", "prompt": "あなたのみことばは、私の足のともしび、私の道の___です。", "answer": "光", "hint": "light", "full": "あなたのみことばは、私の足のともしび、私の道の光です。", "meaning": "And a light to my path.", "kana": "ひかり", "fullEnglish": "And a light to my path.", "curiosity": "🤔 Thy word is a lamp for feet, and what for the path? The other light-word — what is it?"}, {"page": "35", "prompt": "あなたがたは、聖書の中に永遠の___があると思うので、聖書を調べています。", "answer": "いのち", "hint": "life", "full": "あなたがたは、聖書の中に永遠のいのちがあると思うので、聖書を調べています。", "meaning": "Search the scriptures; for in them ye think ye have eternal life. (John 5:39, KJV)", "kana": "いのち", "fullEnglish": "Search the scriptures; for in them ye think ye have eternal life. (John 5:39, KJV)", "aliases": ["命"], "curiosity": "🤔 In the Scriptures you think you have something eternal — what word names that something?"}, {"page": "35", "prompt": "その聖書が、わたしについて___のです。", "answer": "証言している", "hint": "testify", "full": "その聖書が、わたしについて証言しているのです。", "meaning": "And they are they which testify of me. (John 5:39, KJV)", "kana": "しょうげんしている", "fullEnglish": "And they are they which testify of me. (John 5:39, KJV)", "curiosity": "🤔 The Scriptures do what about Jesus? They speak of Him — what verb means 'testify'?"}, {"page": "35", "prompt": "幸いなのは、神のことばを聞いてそれを___人たちです。", "answer": "守る", "hint": "keep", "full": "幸いなのは、神のことばを聞いてそれを守る人たちです。", "meaning": "Blessed are they that hear the word of God, and keep it. (Luke 11:28, KJV)", "kana": "まもる", "fullEnglish": "Blessed are they that hear the word of God, and keep it. (Luke 11:28, KJV)", "curiosity": "🤔 Blessed are those who hear God's word and do what with it? Hold it fast — what verb?"}, {"page": "35", "prompt": "しかしマリヤはこれらのことをすべて心に___、思いを巡らしていた。", "answer": "納めて", "hint": "treasured / kept", "full": "しかしマリヤはこれらのことをすべて心に納めて、思いを巡らしていた。", "meaning": "But Mary kept all these things, and pondered them in her heart. (Luke 2:19, KJV)", "kana": "おさめて", "fullEnglish": "But Mary kept all these things, and pondered them in her heart. (Luke 2:19, KJV)", "curiosity": "🤔 Mary did what with these things in her heart? She kept them close — what verb in its connecting form?"}, {"page": "35", "prompt": "だれでもわたしを愛する人は、わたしのことばを___。", "answer": "守ります", "hint": "keep", "full": "だれでもわたしを愛する人は、わたしのことばを守ります。", "meaning": "If a man love me, he will keep my words. (John 14:23, KJV)", "kana": "まもります", "fullEnglish": "If a man love me, he will keep my words. (John 14:23, KJV)", "curiosity": "🤔 If a man loves me, he will do what with my words? Hold them — what whole present-tense verb?"}, {"page": "35", "prompt": "私たち___、聖書をどのように用いなければなりませんか。\nGRAMMAR: topic — fill in the correct grammar word", "answer": "は", "hint": "topic marker", "full": "私たちは、聖書をどのように用いなければなりませんか。", "meaning": "How must we use the Bible?", "kana": "は", "fullEnglish": "How must we use the Bible?", "curiosity": "🤔 We must use the Bible — 'we' is the topic — what marker sets 'we' as the topic?"}, {"page": "35", "prompt": "勤勉に、また敬虔な心___聖書を読み、研究しなければなりません。\nGRAMMAR: with — fill in the correct grammar word", "answer": "をもって", "hint": "with", "full": "勤勉に、また敬虔な心をもって聖書を読み、研究しなければなりません。", "meaning": "We must read and study the Bible diligently and with a reverent heart.", "kana": "をもって", "fullEnglish": "We must read and study the Bible diligently and with a reverent heart.", "curiosity": "🤔 We must read with a reverent heart — 'with' what? What phrase means 'with / having'?"}, {"page": "35", "prompt": "これを信じ、これ___歩まなければなりません。\nGRAMMAR: according to — fill in the correct grammar word", "answer": "に従って", "hint": "according to", "full": "これを信じ、これに従って歩まなければなりません。", "meaning": "We must believe this and walk according to it.", "kana": "にしたがって", "fullEnglish": "We must believe this and walk according to it.", "curiosity": "🤔 We must walk how? In line with this — what phrase means 'according to'?"}, {"page": "35", "prompt": "あなたのみことばは、私の足のともしび、私の道の光___。\nGRAMMAR: is — fill in the correct grammar word", "answer": "です", "hint": "is", "full": "あなたのみことばは、私の足のともしび、私の道の光です。", "meaning": "Thy word is a lamp unto my feet, and a light unto my path. (Psalm 119:105, KJV)", "kana": "です", "fullEnglish": "Thy word is a lamp unto my feet, and a light unto my path. (Psalm 119:105, KJV)", "curiosity": "🤔 Thy word is a lamp and a light — how does this sentence end? What little word means 'is'?"}, {"page": "35", "prompt": "幸いなのは、神のことばを聞いてそれを守る人たち___。\nGRAMMAR: are — fill in the correct grammar word", "answer": "です", "hint": "are", "full": "幸いなのは、神のことばを聞いてそれを守る人たちです。", "meaning": "Blessed are they that hear the word of God, and keep it. (Luke 11:28, KJV)", "kana": "です", "fullEnglish": "Blessed are they that hear the word of God, and keep it. (Luke 11:28, KJV)", "curiosity": "🤔 Blessed are they that hear and keep — how does this sentence end? What little word means 'are / is'?"}];
+const DECK_SPEC = {
+  book: "小教理問答書解説",
+  coverage: "p.32 onwards to end of book",
+  cardTypes: ["VOCAB fill-in-blank (Japanese sentence, one Japanese word blank)", "GRAMMAR fill-in-blank (Japanese sentence, blank is Japanese grammar word, NEVER English)"],
+  rules: ["Every answer is ONE Japanese word only", "Every card must have kana for the answer, shown when missed", "Only sentences from the book, no outside examples", "Grammar blank is Japanese, not English", "Hint is English meaning, must not contain answer", "If sentence spans pages, include COMPLETE sentence", "Badge shows section heading, not page number", "Check button disabled until user types"],
+  forbidden: ["Type: before / do / meaning / Bible / form / who / next — English grammar answers", "Answers already visible in prompt"],
+  spacedRepetition: "Again=10min+requeue, Hard=1 day, Good=3 days, Easy=7 days+",
+  progressFile: "shokyouri_progress.json in same folder as HTML"
+};
+const KEY='shokyouri_sr_v1';
+let state=JSON.parse(localStorage.getItem(KEY)||'{}');
+// state: index -> {interval, ease, reps, due, lapses}
+function today(){ const d=new Date(); d.setHours(0,0,0,0); return d.getTime(); }
+function getState(i){ if(!state[i]) state[i]={interval:0,ease:2.5,reps:0,due:0,lapses:0}; return state[i]; }
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); updateStats(); }
+
+function getProgressMeta(){
+  const pages = [...new Set(allCards.map(c=>c.page))].sort((a,b)=>+a-+b);
+  const perPage = {};
+  pages.forEach(p=>{ const idxs=allCards.map((c,i)=>i).filter(i=>allCards[i].page===p); const mastered=idxs.filter(i=>{const s=getState(i); return s.reps>=3 && s.interval>=7;}).length; const due=idxs.filter(i=>{const s=getState(i); return s.reps>0 && s.due<=today();}).length; const nw=idxs.filter(i=>getState(i).reps===0).length; perPage['p.'+p]={total:idxs.length, mastered, due, new:nw, section:getSection(allCards[idxs[0]])}; });
+  const lastPage = pages[pages.length-1];
+  const nextPage = String(parseInt(lastPage)+1);
+  return {
+    deckSpec: DECK_SPEC,
+    book: '小教理問答書解説 - Small Catechism',
+    pagesCovered: pages.map(p=>'p.'+p),
+    lastPage: 'p.'+lastPage,
+    nextPageToSend: 'p.'+nextPage,
+    nextPageInstruction: 'User should send a photo of p.'+nextPage+' next. Append it in same format: vocab + grammar fill-in-blank, one Japanese word answers, section heading badge.',
+    perPage: perPage,
+    totalCards: allCards.length,
+    cardsWithProgress: Object.keys(state).length,
+    masteredTotal: allCards.filter((_,i)=>{const s=getState(i); return s.reps>=3 && s.interval>=7;}).length,
+    darkMode: document.documentElement.getAttribute('data-theme')||'light'
+  };
+}
+function downloadProgress(){
+  const data = {version:2, savedAt:new Date().toISOString(), ...getProgressMeta(), state:state};
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='shokyouri_progress.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  document.getElementById('fileStatus').textContent = 'Exported shokyouri_progress.json — keep it in the same folder as this HTML. Last export: '+new Date().toLocaleString();
+}
+function importProgressFile(file){
+  const r=new FileReader();
+  r.onload=()=>{ try{
+    const data=JSON.parse(r.result);
+    const newState = data.state || data;
+    // validate: keys are numbers
+    state = newState; localStorage.setItem(KEY, JSON.stringify(state)); if(data.darkMode) applyTheme(data.darkMode);
+    updateStats(); queue=buildQueue(); pos=0; render();
+    document.getElementById('fileStatus').textContent='Imported progress file ✓ — '+Object.keys(state).length+' cards restored. Saved at: '+(data.savedAt||'unknown');
+  }catch(e){ alert('That file did not look like a shokyouri_progress.json file. Try exporting again.'); }};
+  r.readAsText(file);
+}
+function applyTheme(t){ document.documentElement.setAttribute('data-theme', t); localStorage.setItem('shokyouri_theme', t); const b=document.getElementById('themeBtn'); if(b) b.textContent = t==='dark' ? '☀️ Light' : '🌙 Dark'; }
+document.addEventListener('DOMContentLoaded', ()=>{
+  const savedTheme = localStorage.getItem('shokyouri_theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  applyTheme(savedTheme);
+  const tb=document.getElementById('themeBtn'); if(tb) tb.addEventListener('click', ()=>{ applyTheme(document.documentElement.getAttribute('data-theme')==='dark' ? 'light' : 'dark'); });
+  const eb=document.getElementById('exportBtn'); if(eb) eb.addEventListener('click', downloadProgress);
+  const ib=document.getElementById('importFile'); if(ib) ib.addEventListener('change', e=>{ if(e.target.files[0]) importProgressFile(e.target.files[0]); });
+  // Install on homescreen: manifest via Blob (keeps this a single file) + beforeinstallprompt when Chrome offers it.
+  try{
+    const manifest={name:'小教理問答書 — Spaced Repetition', short_name:'小教理問答書', display:'standalone', background_color:'#ffffff', theme_color:'#111111', start_url:'.', icons:[{src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%23111111'/%3E%3Ctext x='96' y='122' font-size='88' text-anchor='middle' fill='white'%3E%E5%B0%8F%3C/text%3E%3C/svg%3E", sizes:'192x192', type:'image/svg+xml', purpose:'any'}]};
+    const mUrl=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'}));
+    const mLink=document.createElement('link'); mLink.rel='manifest'; mLink.href=mUrl; document.head.appendChild(mLink);
+  }catch(e){}
+  let deferredPrompt=null;
+  const installBtn=document.getElementById('installBtn');
+  window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); deferredPrompt=e; });
+  if(installBtn) installBtn.addEventListener('click', async ()=>{
+    if(deferredPrompt){ deferredPrompt.prompt(); const choice=await deferredPrompt.userChoice; deferredPrompt=null; if(choice && choice.outcome==='accepted') document.getElementById('fileStatus').textContent='Installing — look for the app icon on your homescreen.'; return; }
+    alert('To install on your homescreen:\n\nAndroid Chrome: tap ⋮ (top-right) → Add to Home screen → Add / Install.\n\niPhone Safari: tap Share → Add to Home Screen.\n\nNote: if you opened this file from Downloads (file://), Chrome may not show the automatic install prompt — use the menu steps above instead. Once installed it opens fullscreen like an app.');
+  });
+  const bb=document.getElementById('backupBtn'); if(bb) bb.addEventListener('click', async ()=>{ try{ await navigator.clipboard.writeText(JSON.stringify({version:1,savedAt:new Date().toISOString(),state})); document.getElementById('fileStatus').textContent='Progress text copied — paste it into a note/file to back it up.'; }catch(e){ alert('Copy failed — use Export instead.'); }});
+  // Auto-remind to export after session: hook next() via beforeunload
+  window.addEventListener('beforeunload', ()=>{ localStorage.setItem(KEY, JSON.stringify(state)); });
+});
+function updateStats(){
+  let due=0, nw=0, mastered=0;
+  allCards.forEach((_,i)=>{ const s=getState(i); if(s.reps===0) nw++; else if(s.reps>=3 && s.interval>=7) mastered++; if(s.due<=today() && s.reps>0) due++; });
+  // Due includes new if mode due? Show due = due reviews + new due today
+  document.getElementById('sDue').textContent=due;
+  document.getElementById('sNew').textContent=nw;
+  document.getElementById('sMastered').textContent=mastered;
+  document.getElementById('sTotal').textContent=allCards.length;
+}
+function buildQueue(){
+  const mode=document.getElementById('mode').value;
+  let q=[];
+  if(mode==='all') q=allCards.map((_,i)=>i);
+  else if(mode==='page32') q=allCards.map((_,i)=>i).filter(i=>allCards[i].page==='32');
+  else if(mode==='page33') q=allCards.map((_,i)=>i).filter(i=>allCards[i].page==='33');
+  else if(mode==='page34') q=allCards.map((_,i)=>i).filter(i=>allCards[i].page==='34');
+  else if(mode==='page35') q=allCards.map((_,i)=>i).filter(i=>allCards[i].page==='35');
+  else {
+    // Due + New: due reviews first, then up to 10 new
+    const due=[]; const nw=[];
+    allCards.forEach((_,i)=>{ const s=getState(i); if(s.reps===0) nw.push(i); else if(s.due<=today()) due.push(i); });
+    // Limit new to 10 per day to keep SR manageable
+    q=[...due, ...nw.slice(0,10)];
+    if(q.length===0) q=allCards.map((_,i)=>i).filter(i=>getState(i).reps>0).slice(0,10);
+  }
+  return q;
+}
+let queue=buildQueue(); let pos=0, correct=0, attempted=0, checked=false, lastGrade=null;
+let sessionMissed=[];
+const promptEl=document.getElementById('prompt'), hintEl=document.getElementById('hint'), badgeEl=document.getElementById('badge'), srEl=document.getElementById('srInfo'), inputEl=document.getElementById('answer'), checkBtn=document.getElementById('check'), resultEl=document.getElementById('result'), gradeRow=document.getElementById('gradeRow'), countEl=document.getElementById('count'), scoreEl=document.getElementById('score'), barEl=document.getElementById('bar');
+function getSection(c){
+  if(c.page==='32') return 'はじめに — Intro';
+  if(c.page==='33') return '聖書 — The Bible';
+  if(c.page==='34'){
+    if(c.prompt.includes('それでは')||c.prompt.includes('一言一句')||c.prompt.includes('誤り')||c.prompt.includes('真理')||c.prompt.includes('廃棄')||c.prompt.includes('どなた')) return '聖書のすべて — All Scripture';
+    if(c.prompt.includes('目的')||c.prompt.includes('救いを受けさせる知恵')||c.prompt.includes('訓練')||c.prompt.includes('賜物')||c.prompt.includes('解く')) return '聖書の目的 — Purpose of the Bible';
+    return '聖書 — The Bible';
+  }
+  if(c.page==='35'){
+    return '聖書の用い方 — How to Use the Bible';
+  }
+  return 'p.'+c.page;
+}
+
+// --- Audio: Android phone voices via Web Speech API ---
+let jaVoices=[];
+function loadVoices(){
+  const all = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  jaVoices = all.filter(v=> (v.lang||'').toLowerCase().startsWith('ja'));
+  const sel = document.getElementById('voiceSel');
+  if(!sel) return;
+  sel.innerHTML='';
+  const list = jaVoices.length ? jaVoices : all;
+  if(!list.length){ sel.innerHTML='<option>No voices found yet — tap Hear again</option>'; return; }
+  list.forEach((v,i)=>{
+    const o=document.createElement('option'); o.value=v.name; o.textContent=v.name+' ('+v.lang+')'+(v.default?' • default':''); sel.appendChild(o);
+  });
+  // Prefer a Japanese voice, ideally Google Japanese / Samsung / Android default
+  const pref = jaVoices.find(v=>/google.*日本|google.*japan/i.test(v.name)) || jaVoices.find(v=>/natural|neural/i.test(v.name)) || jaVoices[0];
+  if(pref) sel.value=pref.name;
+  document.getElementById('audioNote').textContent = jaVoices.length ? ('Using your phone\'s Japanese voice: '+(pref?pref.name:'')+' — change it above if you prefer another.') : 'No Japanese voice found on this phone yet. On Android: Settings → Accessibility → Text-to-speech → install Japanese / Google TTS, then reload.';
+}
+if(window.speechSynthesis){ loadVoices(); speechSynthesis.onvoiceschanged=loadVoices; }
+function speak(text){
+  if(!window.speechSynthesis){ alert('This browser does not support speech. Try Chrome on Android.'); return; }
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='ja-JP'; u.rate=0.85; u.pitch=1;
+  const sel=document.getElementById('voiceSel');
+  const voice = (jaVoices.concat(speechSynthesis.getVoices())).find(v=>v.name===(sel?sel.value:'')) || jaVoices[0];
+  if(voice) u.voice=voice;
+  speechSynthesis.speak(u);
+}
+function currentCard(){ return queue.length? allCards[queue[pos]] : null; }
+document.getElementById('hearSentence').addEventListener('click',()=>{
+  const c=currentCard(); if(!c) return;
+  // Always the COMPLETE sentence, with the answer word in place — never a fragment, never just the word.
+  // Use it as listening practice: listen first, then type what you heard.
+  speak(c.full);
+});
+document.getElementById('stopAudio').addEventListener('click',()=>{ if(window.speechSynthesis) speechSynthesis.cancel(); });
+document.getElementById('voiceSel').addEventListener('change',()=>{
+  const c=currentCard(); if(c) speak(c.answer);
+});
+
+function render(){
+  if(queue.length===0){ promptEl.textContent='No cards due! 🎉 Come back tomorrow.'; hintEl.textContent=''; srEl.textContent=''; inputEl.style.display='none'; checkBtn.style.display='none'; return; }
+  const idx=queue[pos]; const c=allCards[idx]; const s=getState(idx);
+  const isGrammar=c.prompt.includes('GRAMMAR:');
+  let badge='VOCAB'; let cls='';
+  if(isGrammar){ badge='GRAMMAR'; cls='grammar'; }
+  if(s.reps===0){ badge+=' • NEW'; cls+=' new'; }
+  else if(s.due<=today()){ badge+=' • DUE'; cls+=' due'; }
+  if(s.reps>=3){ badge+=' • MASTERED'; }
+  badgeEl.textContent=badge+' • '+getSection(c); badgeEl.className='badge '+cls;
+  const parts=c.prompt.split('\nGRAMMAR:');
+  promptEl.textContent=parts[0];
+  hintEl.innerHTML = c.curiosity ? c.curiosity : '';
+  srEl.textContent = s.reps===0 ? 'New card — first time seeing this' : `Seen ${s.reps} time(s) • Interval: ${s.interval} day(s) • ${s.due<=today() ? 'Due today' : 'Next due: '+new Date(s.due).toLocaleDateString()}`;
+  inputEl.style.display='block'; checkBtn.style.display='block'; inputEl.disabled=false; inputEl.value=''; inputEl.focus();
+  checkBtn.disabled=true; checkBtn.textContent='Check — disabled until you type';
+  resultEl.style.display='none'; gradeRow.style.display='none'; checked=false;
+  countEl.textContent=`Card ${pos+1} / ${queue.length}`;
+  scoreEl.textContent=`Score: ${correct} / ${attempted}`;
+  barEl.style.width=((pos)/(queue.length)*100)+'%';
+}
+inputEl.addEventListener('input',()=>{ checkBtn.disabled = inputEl.value.trim().length===0; });
+checkBtn.addEventListener('click',()=>{
+  if(checked) return;
+  const idx=queue[pos]; const c=allCards[idx]; const user=inputEl.value.trim();
+  const candidates=[c.answer, c.kana, ...(c.aliases||[])].filter(Boolean);
+  const ok=candidates.includes(user);
+  const usedAlias = ok && user!==c.answer ? user : null;
+  attempted++; if(ok) correct++; else sessionMissed.push(idx);
+  checked=true; inputEl.disabled=true; checkBtn.textContent='How well did you know it? Pick below ↓';
+  resultEl.style.display='block'; gradeRow.style.display='flex';
+  resultEl.className='result '+(ok?'ok':'bad');
+  resultEl.innerHTML = ok ? `Correct! ✅${usedAlias ? `<br><span style=\"font-size:15px\">Accepted variant: <b>${usedAlias}</b> — same word as <b>${c.answer}</b></span>` : ''}<br>Answer: <b>${c.answer}</b> <span style="font-size:15px">(${c.kana||''})</span><br>${c.full}<br><i>Full translation: ${c.fullEnglish||c.meaning}</i><br><br>Now grade yourself — this sets when it comes back.` : `Not quite — this one will come back.<br>Correct answer is: <b>${c.answer}</b><br><b style="font-size:19px">Kana: ${c.kana||''}</b> — say it as: ${c.kana||''}<br>${c.full}<br><i>Full translation: ${c.fullEnglish||c.meaning}</i><br>You typed: ${user || '(nothing)'}<br><br>Tap <b>Again</b> — it will come back in this session.`;
+  scoreEl.textContent=`Score: ${correct} / ${attempted}`;
+  // Auto-suggest grade if wrong: highlight Again
+  if(!ok){ document.getElementById('gAgain').style.outline='3px solid #111'; }
+  else { document.getElementById('gAgain').style.outline='none'; }
+});
+function applyGrade(grade){
+  const idx=queue[pos]; const s=getState(idx); const now=today();
+  const DAY=86400000;
+  if(grade==='again'){ s.interval=0; s.reps=Math.max(0,s.reps-1); s.lapses++; s.due=now; // requeue at end of this session
+    // push again to end if not already there, so it comes back
+    if(!queue.slice(pos+1).includes(idx)) queue.push(idx);
+  } else if(grade==='hard'){ s.interval=Math.max(1, Math.round(s.interval*1.2)||1); s.reps++; s.due=now+s.interval*DAY; }
+  else if(grade==='good'){ if(s.reps===0) s.interval=1; else if(s.reps===1) s.interval=3; else s.interval=Math.round(s.interval*s.ease); s.reps++; s.due=now+s.interval*DAY; }
+  else if(grade==='easy'){ if(s.reps===0) s.interval=3; else s.interval=Math.round(s.interval*s.ease*1.3)||7; s.reps++; s.ease=Math.min(3, s.ease+0.15); s.due=now+s.interval*DAY; }
+  save(); next();
+}
+['gAgain','gHard','gGood','gEasy'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',()=>{
+    const g=id.replace('g','').toLowerCase();
+    applyGrade(g);
+  });
+});
+function next(){
+  if(pos<queue.length-1){ pos++; render(); } else {
+    if(sessionMissed.length>0 && queue.length>0){ /* already requeued Again cards, they are in queue */ }
+    alert(`Session done! Score: ${correct} / ${attempted}\n\nCome back tomorrow — cards you graded Hard/Good/Easy will be due on their schedule. Cards you graded Again will be due again today/tomorrow.`);
+    if(confirm('Session done. Export progress file now so it is saved in your folder? (Recommended)')) downloadProgress();
+    // rebuild for tomorrow's view
+    queue=buildQueue(); pos=0; correct=0; attempted=0; sessionMissed=[]; render();
+  }
+}
+document.getElementById('next').addEventListener('click',()=>{ if(!checked){ alert('Type an answer and check first, then grade it.'); return; } if(pos<queue.length-1){pos++; render();} else { next(); } });
+document.getElementById('prev').addEventListener('click',()=>{ if(pos>0){pos--; render();} });
+document.getElementById('shuffle').addEventListener('click',()=>{ for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [queue[i],queue[j]]=[queue[j],queue[i]];} pos=0; render(); });
+document.getElementById('restart').addEventListener('click',()=>{ queue=buildQueue(); pos=0; correct=0; attempted=0; render(); });
+document.getElementById('mode').addEventListener('change',()=>{ queue=buildQueue(); pos=0; correct=0; attempted=0; render(); });
+inputEl.addEventListener('keydown',e=>{ if(e.key==='Enter' && !checkBtn.disabled) checkBtn.click(); });
+updateStats(); render();
+</script></body></html>
